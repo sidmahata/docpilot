@@ -52,6 +52,34 @@ Script: `scratch/first_call.py`, against `llama3.2:3b` through Ollama.
 - Always check `stop_reason`; surface `max_tokens` as a warning.
 - Evals must check meaning, not exact strings, and run each case more than once. On Claude, `temperature` is being removed, so outputs can't be made deterministic.
 
+### Settings from `.env` (22 Nov 2026)
+Code: `src/docpilot/config.py` (`Settings` + `load_settings()`), used by `scratch/second_call.py`.
+
+- **Why:** switch between Ollama and Claude by editing `.env`, not code; keep the API key out of git (`.env` is ignored, `.env.example` documents the settings and is committed).
+- **Environment variables** are strings the shell passes to a process. `os.getenv(name, default)` returns a `str` or `None`; numbers must be converted. `load_dotenv()` copies `.env` into the environment.
+- **Precedence:** `load_dotenv()` does not override variables already set. Tested: `DOCPILOT_MODEL=llama3.1` in the shell beat `llama3.2:3b` in `.env`. Real environments override local files on purpose.
+- **`@dataclass(frozen=True)`** makes settings read-only after creation. The API key is deliberately not a field: the SDK reads `ANTHROPIC_API_KEY` itself, and secrets stay out of objects that might be printed or logged.
+- **Fail fast:** validate every setting in one place at startup, with a message that names the setting. Checks added: provider in the allowed list, model set, API key set when the provider is `anthropic`, `DOCPILOT_MAX_TOKENS` an integer (`get_int_env`, which also treats an empty value as "use the default").
+- **An error points at where something failed, not where it went wrong.** With the model check missing and `api_key=settings.model` by mistake, removing `DOCPILOT_MODEL` gave `api_key=None` → the SDK fell back to the empty `ANTHROPIC_API_KEY` → an *authentication* error. Two bugs together produced a misleading message; the startup check now gives `DOCPILOT_MODEL is not set`.
+- **Without the key check,** the SDK only failed when the request was made ("Could not resolve authentication method"). `not os.getenv(...)` catches both a missing variable (`None`) and an empty one (`""`).
+- **Exception chaining:** raising inside `except` prints both errors. `raise ... from None` hides the original when the new message says it all; `raise ... from err` keeps it when it adds context. Include the bad value in the message (`got 'abc'`).
+- **Type hints are not enforced at runtime.** `max_tokens: str` held an `int` without complaint; mypy catches this. After `if not model: raise ...`, mypy narrows `str | None` to `str` (**type narrowing**).
+- **`uvx` vs `uv run`:** `uvx mypy` runs in an isolated environment without the project's packages (`import-not-found`). Use `uv add --dev mypy` (a dev dependency group: tools for developing, not installed for users of the package) and `uv run mypy ...`.
+- **Editable install:** `uv` installs the project itself into `.venv` in editable mode, so `from docpilot.config import ...` works from scratch scripts and code changes apply without reinstalling.
+
+### Provider-neutral cost tracking (22–23 Nov 2026)
+Code: `src/docpilot/costs.py` (`Usage`, `Price`, `PRICES`, `price_for`, `usage_from_messages_api`) and `src/docpilot/cost_tracker.py` (`Turn`, `CostTracker`); checked with `scratch/cost_check.py`.
+
+- **Four token buckets** — uncached input, cache read, cache write, output — each with its own price. Total input = the three input buckets added together (what the cache experiment proved).
+- **Money in `Decimal`, built from strings:** `Decimal("0.10")`, never `Decimal(0.10)` — the float is already inexact before `Decimal` sees it. `sum(..., Decimal(0))`: the second argument is the start value; without it an empty sum returns `int` 0.
+- **`None` means "unknown", not $0.** A model with no price gives `cost = None`; `total_cost` is `None` if any turn is unknown (skipping those turns would understate the total); `summary()` still shows turns and tokens and says "cost unknown". Check with `is None`, not `not x` — `not` is also true for a real $0.
+- **One adapter per response format, not per company:** Claude and Ollama both answer in the Messages API format, so `usage_from_messages_api` serves both. It keeps the SDK's field names in one place; `or 0` turns fields the server didn't send (`None`) into 0. An OpenAI-format response would need its own adapter.
+- **Ask the right question:** `price_for(provider, model)` answers "what does this provider charge?" (Ollama: always free). `estimate_on(model)` answers "what would these tokens cost on model X?" — it must use X's price and ignore the turn's provider. Mixing the two made the Haiku estimate $0 on Ollama for three rounds of fixes.
+- **mypy passing ≠ correct.** Types fitted while `estimate_on` returned $0 and `price_for` raised `KeyError`. Running the code on a sample turn, and a hand calculation, found what the type checker couldn't.
+- **`dict[key]` vs `dict.get(key)`:** `[]` raises `KeyError` for a missing key; `.get()` returns `None`. `PRICES[model] or None` still raises: the lookup fails before `or` runs — `or` handles falsy values, not errors.
+- **Python details:** keywords are lowercase (`not`, not `Not`); a comprehension's variable exists only inside its own brackets; a generator expression `(x for x in ...)` yields values one at a time without building a list; `for _ in range(2)` when the loop value isn't used; `@property` for cheap, side-effect-free values, a method returning `str` for reports — compute and return, let the caller print.
+- **Hand check** (cold then warm, 2 turns, priced on Haiku): (44 × 0.10 + 42 × 0.01 + 108 × 0.50) ÷ 1,000,000 = $0.00005882 — matched `estimate_on` exactly.
+
 ### Interview talking points
 - **What is a token?** The unit a model reads and writes: a word, part of a word or a character, mapped to an integer id. Pricing, context limits and `max_tokens` are all counted in tokens.
 - **Why is the API stateless?** Each request carries the whole conversation; the server keeps nothing between calls. Longer chats cost more per turn, which is why caching and context management matter.
@@ -61,3 +89,7 @@ Script: `scratch/first_call.py`, against `llama3.2:3b` through Ollama.
 - **What does `stop_reason` tell you?** Why generation stopped: `end_turn` (finished), `max_tokens` (truncated), `tool_use` (wants a tool), `refusal`, and others. Always check it before trusting the content.
 - **What does a system prompt do?** Sets role, tone and rules for the whole conversation. It steers behaviour but doesn't change the model's knowledge.
 - **`pyproject.toml` vs lockfile.** Allowed version ranges vs the exact resolved set, for reproducible installs.
+- **How do you manage configuration and secrets?** Environment variables (12-factor style), `.env` locally and never committed, `.env.example` as documentation, a secrets manager in production. Validate all config at startup and fail fast.
+- **Why are Python type hints useful if they're not enforced?** Documentation for readers and editors, and a type checker (mypy) catches mismatches before runtime, such as `str | None` passed where a `str` is required.
+- **How do you track LLM cost?** Read `usage` from every response, split into uncached input, cache reads, cache writes and output, multiply each by the model's per-million price (in `Decimal`), and log it per request. Unknown prices are reported as unknown, never as $0. Normalise each provider's usage format with a small adapter.
+- **How do you know code is correct when the type checker passes?** Types only prove the pieces fit. Run it on known inputs and compare with a result worked out by hand — later, as automated tests.
