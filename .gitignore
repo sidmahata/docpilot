@@ -5,6 +5,7 @@ build/
 dist/
 wheels/
 *.egg-info
+scratch/sample_docs/
 
 # Virtual environments
 .venv

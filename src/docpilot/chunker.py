@@ -29,6 +29,7 @@ def chunk_markdown(text: str, doc: str) -> list[Chunk]:
     in_fence = False
     pending_anchor: str | None = None
     path: list[str] = []
+    seen: dict[str, int] = {}
 
     # current section's draft — reset at every heading
     current_anchor: str | None = None  # None = no section open yet (the TOC part)
@@ -72,10 +73,15 @@ def chunk_markdown(text: str, doc: str) -> list[Chunk]:
         elif m := re.match(r"^(#{2,4}) (.+)$", line):
             flush()
             level = len(m.group(1))
-            heading = m.group(2).strip()
+            heading = re.sub(r"\s*\{[^}]*\}$", "", m.group(2).strip())
             path = path[: level - 2] + [heading]  # reader's state: update the stack
             current_path = tuple(path)  # draft: freeze a snapshot
+
             current_anchor = pending_anchor or heading.lower().replace(" ", "-")
+            seen[current_anchor] = seen.get(current_anchor, 0) + 1
+            if seen[current_anchor] > 1:
+                current_anchor += f"-{seen[current_anchor]}"
+
             pending_anchor = None  # used up
             current_lines = []
 
