@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
-from docpilot import costs
 from decimal import Decimal
+
+from docpilot import costs
 
 
 @dataclass(frozen=True)

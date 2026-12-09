@@ -1,6 +1,7 @@
 import os
-from dotenv import load_dotenv
 from dataclasses import dataclass
+
+from dotenv import load_dotenv
 
 DEFAULT_BASE_URLS = {
     "ollama": "http://localhost:11434",

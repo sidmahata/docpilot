@@ -47,10 +47,10 @@ PRICES: dict[str, Price] = {
         cache_write=Decimal("0.125"),
     ),
     "claude-opus-5-5": Price(
-        input=Decimal("4"),
-        output=Decimal("20"),
+        input=Decimal(4),
+        output=Decimal(20),
         cache_read=Decimal("0.20"),
-        cache_write=Decimal("5"),
+        cache_write=Decimal(5),
     ),
 }
 
