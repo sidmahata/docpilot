@@ -23,6 +23,7 @@ class Settings:
     model: str
     base_url: str | None
     max_tokens: int
+    database_url: str
 
 
 def load_settings() -> Settings:
@@ -44,6 +45,8 @@ def load_settings() -> Settings:
 
     base_url = os.getenv("DOCPILOT_BASE_URL") or DEFAULT_BASE_URLS[provider]
 
+    database_url = os.getenv("DOCPILOT_DATABASE_URL") or "postgresql://docpilot:docpilot@localhost:5432/docpilot"
+
     max_tokens = get_int_env("DOCPILOT_MAX_TOKENS", 1024)
 
-    return Settings(provider, model, base_url, max_tokens)
+    return Settings(provider, model, base_url, max_tokens, database_url)
