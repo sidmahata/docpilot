@@ -1,0 +1,21 @@
+# Local development services for DocPilot.
+# Start: docker compose up -d     Stop: docker compose down
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: docpilot
+      POSTGRES_PASSWORD: docpilot   # local-only dev password; the port is bound to localhost
+      POSTGRES_DB: docpilot
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docpilot -d docpilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
