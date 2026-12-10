@@ -1,5 +1,7 @@
 # DocPilot
 
+[![CI](https://github.com/sidmahata/docpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/sidmahata/docpilot/actions/workflows/ci.yml)
+
 A docs assistant built from scratch with retrieval-augmented generation (RAG). Ask a question about the [Laravel documentation](https://github.com/laravel/docs) and get a short answer that cites the exact sections it came from, or "I don't know" when the docs don't cover it.
 
 No RAG framework: chunking, embedding, storage, hybrid search and prompting are all plain Python and SQL, so every step can be explained and measured.
@@ -72,14 +74,16 @@ git clone --depth 1 https://github.com/laravel/docs ~/laravel-docs
 uv run docpilot ingest ~/laravel-docs      # chunk, embed and store (re-runs only embed changes)
 uv run docpilot search "how do I eager load a relationship?"
 uv run docpilot ask "what is a facade?"
+
+uv run pytest                              # 20 tests; no database or Ollama needed
 ```
 
 ## Status
 
 | | |
 |---|---|
-| Done | heading-based chunking, embedding, incremental ingest, vector search, hybrid search (RRF), cited answers with an "I don't know" gate, retrieval eval (hit@5 and MRR, vector vs hybrid) |
-| In progress | tests and CI, event-driven GitHub issue bot |
+| Done | heading-based chunking, embedding, incremental ingest, vector search, hybrid search (RRF), cited answers with an "I don't know" gate, retrieval eval (hit@5 and MRR, vector vs hybrid), tests and CI |
+| In progress | event-driven GitHub issue bot |
 
 ## Known limits
 
