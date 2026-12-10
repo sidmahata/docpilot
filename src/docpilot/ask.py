@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import anthropic
 import psycopg
 
-from docpilot.search import SearchResult, search
+from docpilot.search import SearchResult, hybrid_search
 
 IDK = "I don't know based on the documentation."
 
@@ -35,8 +35,11 @@ def ask(
     k: int = 5,
     max_distance: float = 0.35,
 ) -> Answer:
-    results = search(conn=conn, question=question, k=k)
-    if not results or results[0].distance > max_distance:
+    results, keyword_matched = hybrid_search(conn=conn, question=question, k=k)
+    if not results:
+        return Answer(IDK, [])
+    best_distance = min(r.distance for r in results)
+    if best_distance > max_distance and not keyword_matched:
         return Answer(IDK, [])
 
     blocks = [
@@ -54,6 +57,13 @@ def ask(
         ],
     )
 
-    text = "".join(block.text for block in response.content if block.type == "text")
+    text = "".join(
+        block.text for block in response.content if block.type == "text"
+    ).strip()
+
+    if text == IDK:
+        return Answer(IDK, [])
+    if IDK in text:
+        text = text.replace(IDK, "").strip()
 
     return Answer(text, results)
