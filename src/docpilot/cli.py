@@ -1,4 +1,4 @@
-"""The `docpilot` command line: `ingest <docs_dir>`, `search "question"`, `ask "question"`."""
+"""The `docpilot` command line: `ingest <docs_dir>`, `search "question"`, `ask "question"`, `eval <questions.jsonl>`."""
 
 import argparse
 from pathlib import Path
@@ -6,6 +6,7 @@ from pathlib import Path
 from docpilot.ask import ask
 from docpilot.config import load_settings
 from docpilot.db import connect
+from docpilot.evaluate import load_questions, print_report, run_eval
 from docpilot.ingest import ingest
 from docpilot.llm import make_client
 from docpilot.search import search
@@ -39,6 +40,14 @@ def cmd_ask(args: argparse.Namespace) -> None:
             print(f"[{n}] {r.chunk.doc}#{r.chunk.anchor}")
 
 
+def cmd_eval(args: argparse.Namespace) -> None:
+    settings = load_settings()
+    questions = load_questions(args.questions)
+    with connect(settings.database_url) as conn:
+        scores = run_eval(conn, questions, k=args.k)
+    print_report(scores, k=args.k)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="docpilot", description="Docs assistant with RAG."
@@ -67,6 +76,13 @@ def main() -> None:
         "-k", type=int, default=5, help="how many sections to give the model"
     )
     p.set_defaults(func=cmd_ask)
+
+    p = commands.add_parser(
+        "eval", help="score vector vs hybrid search on a question file"
+    )
+    p.add_argument("questions", type=Path, help="JSONL file: type, question, expected")
+    p.add_argument("-k", type=int, default=5, help="how many results count as found")
+    p.set_defaults(func=cmd_eval)
 
     args = parser.parse_args()
     args.func(args)

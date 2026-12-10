@@ -1,0 +1,20 @@
+{"type": "exact", "question": "How do I use whereHas?", "expected": ["eloquent-relationships#querying-relationship-existence"]}
+{"type": "exact", "question": "What does firstOrCreate do?", "expected": ["eloquent#retrieving-or-creating-models"]}
+{"type": "exact", "question": "How does withCount work?", "expected": ["eloquent-relationships#counting-related-models"]}
+{"type": "exact", "question": "How do I use Rule::unique and ignore the current user's ID?", "expected": ["validation#rule-unique"]}
+{"type": "exact", "question": "What does Str::slug do?", "expected": ["strings#method-str-slug"]}
+{"type": "exact", "question": "How do I use Cache::remember?", "expected": ["cache#retrieve-store"]}
+{"type": "exact", "question": "How do I use cursorPaginate?", "expected": ["pagination#cursor-pagination"]}
+{"type": "paraphrase", "question": "How do I get only the posts that have no comments?", "expected": ["eloquent-relationships#querying-relationship-absence"]}
+{"type": "paraphrase", "question": "How do I make sure the same queued job doesn't run twice at the same time?", "expected": ["queues#preventing-job-overlaps", "queues#unique-jobs"]}
+{"type": "paraphrase", "question": "How do I run some code after the HTTP response has been sent to the browser?", "expected": ["helpers#deferred-functions"]}
+{"type": "paraphrase", "question": "How can I give a user a link to a private file that stops working after a few minutes?", "expected": ["filesystem#temporary-urls"]}
+{"type": "paraphrase", "question": "How do I insert or update many records in a single query?", "expected": ["eloquent#upserts"]}
+{"type": "paraphrase", "question": "How do I stop a scheduled task from starting while its previous run is still going?", "expected": ["scheduling#preventing-task-overlaps"]}
+{"type": "paraphrase", "question": "How do I run several jobs one after another, where each only starts if the previous one succeeded?", "expected": ["queues#job-chaining"]}
+{"type": "howto", "question": "How do I send an email?", "expected": ["mail#sending-mail"]}
+{"type": "howto", "question": "How do I create a form request for validation?", "expected": ["validation#creating-form-requests"]}
+{"type": "howto", "question": "How do I retry failed jobs?", "expected": ["queues#retrying-failed-jobs"]}
+{"type": "howto", "question": "How do I define a route with an optional parameter?", "expected": ["routing#parameters-optional-parameters"]}
+{"type": "howto", "question": "How do I soft delete a model?", "expected": ["eloquent#soft-deleting"]}
+{"type": "howto", "question": "How do I authorize an action with a gate?", "expected": ["authorization#writing-gates", "authorization#authorizing-actions-via-gates"]}

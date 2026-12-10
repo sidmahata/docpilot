@@ -31,6 +31,30 @@ Answering
 - **Hybrid search.** Vector search is good at meaning and bad at exact names: for `whereHas` it returned unrelated `assert…Has` methods. Full-text search catches exact names but misses paraphrases. Both run and are merged with reciprocal rank fusion, which uses only ranks, so a cosine distance never has to be compared with a text-search score. For the `whereHas` question, the right section went from outside the top 5 to #1.
 - **Grounded answers.** The system prompt requires answering only from the numbered sources, citing them, and treating sources as data rather than instructions. A relevance gate refuses before calling the LLM, and a code check removes a refusal sentence that a small model sometimes appends to a real answer.
 
+## Evaluation
+
+`eval/questions.jsonl` holds 20 questions, each with the doc sections a Laravel developer would accept as the answer, chosen by reading the docs rather than from search output. They are tagged `exact` (a method name in the question), `paraphrase` (meaning only) and `howto`. The retrieval eval needs no LLM:
+
+- **hit@5**: is an accepted section in the top 5?
+- **MRR**: 1 / the position of the first accepted section, averaged (#1 → 1.0, #2 → 0.5, missing → 0)
+
+```
+uv run docpilot eval eval/questions.jsonl
+```
+
+|            | n  | vector hit@5 | vector MRR | hybrid hit@5 | hybrid MRR |
+|------------|----|--------------|------------|--------------|------------|
+| all        | 20 | 0.75         | 0.69       | **0.80**     | **0.70**   |
+| exact      | 7  | 0.86         | 0.79       | **1.00**     | **0.93**   |
+| howto      | 6  | **1.00**     | **1.00**   | 0.83         | 0.75       |
+| paraphrase | 7  | 0.43         | 0.33       | **0.57**     | **0.43**   |
+
+What the eval changed:
+
+- **The first hybrid version didn't help** (hit@5 0.75 vs 0.75). Keyword search ORed every word, so for "How do I use whereHas?" the common word "use" flooded the keyword results. It now tries all words (AND) first and falls back to OR only when that finds nothing, which took exact-name questions from 0.86 to 1.00.
+- **Vector search still wins on plain how-to questions**, where broad keyword matches ("send", "email") pull in near-miss sections.
+- **Paraphrases are the open problem.** "A link that stops working after a few minutes" shares no words with "temporary URLs", and the embedding doesn't bridge the gap. A reranker or query rewriting is the next step; more keyword tuning on 20 questions would only overfit them.
+
 ## Stack
 
 Python 3.12 · PostgreSQL 17 + pgvector (HNSW, GIN) · psycopg 3 · Ollama (`nomic-embed-text` embeddings, `llama3.1` answers) · Anthropic (Claude) SDK, pointed at Ollama's Anthropic-compatible endpoint, so the provider is a config switch · Docker Compose · uv · ruff
@@ -54,8 +78,8 @@ uv run docpilot ask "what is a facade?"
 
 | | |
 |---|---|
-| Done | heading-based chunking, embedding, incremental ingest, vector search, hybrid search (RRF), cited answers with an "I don't know" gate |
-| In progress | retrieval evaluation (hit rate@5 and MRR, vector vs hybrid), event-driven GitHub issue bot, tests and CI |
+| Done | heading-based chunking, embedding, incremental ingest, vector search, hybrid search (RRF), cited answers with an "I don't know" gate, retrieval eval (hit@5 and MRR, vector vs hybrid) |
+| In progress | tests and CI, event-driven GitHub issue bot |
 
 ## Known limits
 

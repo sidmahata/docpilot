@@ -29,6 +29,16 @@ KEYWORD_SQL = """
     LIMIT %s
 """
 
+KEYWORD_AND_SQL = """
+    SELECT doc, title, heading_path, anchor, content,
+        embedding <=> %s::vector AS distance
+    FROM chunks,
+        websearch_to_tsquery('english', %s) AS q
+    WHERE tsv @@ q
+    ORDER BY ts_rank_cd(tsv, q) DESC
+    LIMIT %s
+"""
+
 
 def to_results(rows) -> list[SearchResult]:
     results = [
@@ -57,6 +67,9 @@ def vector_search(
 def keyword_search(
     conn: psycopg.Connection, question: str, query_vector: list[float], k: int = 5
 ) -> list[SearchResult]:
+    and_results = to_results(conn.execute(KEYWORD_AND_SQL, (query_vector, question, k)))
+    if len(and_results) > 0:
+        return and_results
     return to_results(conn.execute(KEYWORD_SQL, (query_vector, question, k)))
 
 
