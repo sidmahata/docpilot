@@ -1,11 +1,13 @@
-"""The `docpilot` command line: `docpilot ingest <docs_dir>`, `docpilot search "question"`."""
+"""The `docpilot` command line: `ingest <docs_dir>`, `search "question"`, `ask "question"`."""
 
 import argparse
 from pathlib import Path
 
+from docpilot.ask import ask
 from docpilot.config import load_settings
 from docpilot.db import connect
 from docpilot.ingest import ingest
+from docpilot.llm import make_client
 from docpilot.search import search
 
 
@@ -23,6 +25,18 @@ def cmd_search(args: argparse.Namespace) -> None:
     for rank, r in enumerate(results, start=1):
         path = " > ".join(r.chunk.heading_path)
         print(f"{rank}. {r.distance:.3f}  {r.chunk.doc}#{r.chunk.anchor}  ({path})")
+
+
+def cmd_ask(args: argparse.Namespace) -> None:
+    settings = load_settings()
+    client = make_client(settings)
+    with connect(settings.database_url) as conn:
+        answer = ask(conn, client, settings.model, args.question, k=args.k)
+    print(answer.text)
+    if answer.sources:
+        print("\nSources:")
+        for n, r in enumerate(answer.sources, start=1):
+            print(f"[{n}] {r.chunk.doc}#{r.chunk.anchor}")
 
 
 def main() -> None:
@@ -46,6 +60,13 @@ def main() -> None:
     p.add_argument("question", help="the question, in quotes")
     p.add_argument("-k", type=int, default=5, help="how many results to show")
     p.set_defaults(func=cmd_search)
+
+    p = commands.add_parser("ask", help="answer a question from the docs, with sources")
+    p.add_argument("question", help="the question, in quotes")
+    p.add_argument(
+        "-k", type=int, default=5, help="how many sections to give the model"
+    )
+    p.set_defaults(func=cmd_ask)
 
     args = parser.parse_args()
     args.func(args)

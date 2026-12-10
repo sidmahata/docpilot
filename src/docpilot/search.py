@@ -23,7 +23,7 @@ SEARCH_SQL = """
 def search(conn: psycopg.Connection, question: str, k: int = 5) -> list[SearchResult]:
     query_vector = embed([query_text(question)])[0]
 
-    result = [
+    results = [
         SearchResult(
             Chunk(
                 doc=doc,
@@ -39,4 +39,4 @@ def search(conn: psycopg.Connection, question: str, k: int = 5) -> list[SearchRe
         )
     ]
 
-    return result
+    return results
