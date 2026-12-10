@@ -10,6 +10,7 @@ from docpilot.evaluate import load_questions, print_report, run_eval
 from docpilot.ingest import ingest
 from docpilot.llm import make_client
 from docpilot.search import search
+from docpilot.worker import run_worker
 
 
 def cmd_ingest(args: argparse.Namespace) -> None:
@@ -48,6 +49,10 @@ def cmd_eval(args: argparse.Namespace) -> None:
     print_report(scores, k=args.k)
 
 
+def cmd_worker(args: argparse.Namespace) -> None:
+    run_worker(load_settings(), poll_seconds=args.poll)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="docpilot", description="Docs assistant with RAG."
@@ -83,6 +88,12 @@ def main() -> None:
     p.add_argument("questions", type=Path, help="JSONL file: type, question, expected")
     p.add_argument("-k", type=int, default=5, help="how many results count as found")
     p.set_defaults(func=cmd_eval)
+
+    p = commands.add_parser("worker", help="answer queued GitHub issue questions")
+    p.add_argument(
+        "--poll", type=float, default=2.0, help="seconds between queue checks"
+    )
+    p.set_defaults(func=cmd_worker)
 
     args = parser.parse_args()
     args.func(args)

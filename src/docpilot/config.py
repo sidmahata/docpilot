@@ -24,6 +24,9 @@ class Settings:
     base_url: str | None
     max_tokens: int
     database_url: str
+    github_repo: str | None = None
+    github_token: str | None = None
+    webhook_secret: str | None = None
 
 
 def load_settings() -> Settings:
@@ -52,4 +55,17 @@ def load_settings() -> Settings:
 
     max_tokens = get_int_env("DOCPILOT_MAX_TOKENS", 1024)
 
-    return Settings(provider, model, base_url, max_tokens, database_url)
+    github_repo = os.getenv("GITHUB_REPO") or None
+    github_token = os.getenv("GITHUB_TOKEN") or None
+    webhook_secret = os.getenv("DOCPILOT_WEBHOOK_SECRET") or None
+
+    return Settings(
+        provider=provider,
+        model=model,
+        base_url=base_url,
+        max_tokens=max_tokens,
+        database_url=database_url,
+        github_repo=github_repo,
+        github_token=github_token,
+        webhook_secret=webhook_secret,
+    )

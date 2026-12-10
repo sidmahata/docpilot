@@ -1,0 +1,10 @@
+name: Ask the docs
+description: Ask a question about the Laravel docs. DocPilot answers with links to the sections it used.
+title: "How do I ...?"
+labels: ["question"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Details (optional)
+      description: Anything that makes the question more specific. The title and this text are both sent to DocPilot.
