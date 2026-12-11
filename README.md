@@ -59,7 +59,7 @@ What the eval changed:
 
 ## GitHub issue bot (event-driven)
 
-Open an issue with the **Ask the docs** template (it adds the `question` label) and DocPilot replies with a cited answer, or labels the issue `needs-human` when retrieval isn't confident. Examples: [a cited answer](https://github.com/sidmahata/docpilot/issues/1), [another](https://github.com/sidmahata/docpilot/issues/2).
+Open an issue with the **Ask the docs** template (it adds the `question` label) and DocPilot replies with a cited answer, or labels the issue `needs-human` when retrieval isn't confident. Examples: [a cited answer](https://github.com/sidmahata/docpilot/issues/1), [another](https://github.com/sidmahata/docpilot/issues/2), and [an off-topic question routed to a human](https://github.com/sidmahata/docpilot/issues/3) (labelled `needs-human`, no answer guessed).
 
 ```
 issue opened ─► GitHub webhook (HMAC-signed) ─► FastAPI /webhooks/github ─► jobs table ─► 202 Accepted
